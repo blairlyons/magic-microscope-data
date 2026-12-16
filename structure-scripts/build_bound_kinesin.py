@@ -1,7 +1,9 @@
 """
-Run in ChimeraX with:  open [full path to]/build_bound_kinesin.py
+Run in ChimeraX with:  runscript [full path to]/build_bound_kinesin.py [full path to]/coiled_coil.pdb [full output path to]/bound_kinesin.cif
+(coiled coil should be generated with 168 residues)
 """
 
+import sys
 import os
 import numpy as np
 from chimerax.core.commands import run, AtomSpecArg
@@ -28,11 +30,11 @@ FREE_KIN_COIL_CHAIN1 = "D"
 FREE_KIN_COIL_CHAIN2 = "B"
 FIRST_RESIDUE_FREE_KIN_COIL_CHAIN = 339
 
-COILED_COIL_FILE_PATH = "../Data/coiled_coil.pdb"
+COILED_COIL_FILE_PATH = Path( sys.argv[1] )
 COILED_COIL_CHAIN1 = "A"
 COILED_COIL_CHAIN2 = "B"
 
-SAVE_PATH = Path( __file__ ).parent.parent / "Assets" / "PDB" / "bound_kinesin.cif"
+SAVE_PATH = Path( sys.argv[2] )
 
 log = session.logger.info
 
