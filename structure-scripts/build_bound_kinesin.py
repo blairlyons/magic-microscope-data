@@ -181,6 +181,14 @@ def extend_necklinker ():
     linker.scene_coords = coords
     log( f"necklinker C-N gap = {np.linalg.norm( coords[end_c] - target ):.2f}, score = {best_score:.2f}" )
 
+def calculate_transform (from_id, to_id, chain1, chain2, chain2MaxResidue):
+    residues = f":1-{chain2MaxResidue}" if (chain2MaxResidue > 0) else ""
+    from_position = atoms( f"#{from_id}/{chain1},{chain2}{residues}" ).unique_structures[0].scene_position
+    to_position = atoms( f"#{to_id}/{chain1},{chain2}{residues}" ).unique_structures[0].scene_position
+    transform = to_position * from_position.inverse()
+    axis, angle = transform.rotation_axis_and_angle()
+    return f"translation = ({fmt( transform.translation() )}), rotation axis = ({fmt( axis )}), angle = {angle:.6f}"
+
 def prune_and_combine ():
     keep_mt = f"{MT_TUB_A_CHAIN},{MT_TUB_B_BOUND_CHAIN},{MT_TUB_B_RING_NEIGHBOR_CHAIN},{MT_TUB_B_FILAMENT_NEIGHBOR_CHAIN}"
     run( session, f"delete #{microtubule_id} & ~#{microtubule_id}/{keep_mt}" )
@@ -204,6 +212,15 @@ motor_copy_id = copy_and_rotate_kinesin_motor()
 coiled_coil_extend_id = copy_and_extend_coiled_coil()
 motor_extend_copy_id = copy_and_extend_motor()
 extend_necklinker()
+motor_copy_transform = calculate_transform( 
+    free_kinesin_id, motor_copy_id, FREE_KIN_ALIGN_CHAIN, FREE_KIN_COIL_CHAIN1, NECKLINKER_START_RESIDUE - 1 
+)
+motor_extend_transform = calculate_transform( 
+    free_kinesin_id, motor_extend_copy_id, FREE_KIN_ALIGN_CHAIN, FREE_KIN_COIL_CHAIN1, NECKLINKER_START_RESIDUE - 1 
+)
+coiled_coil_extend_transform = calculate_transform( 
+    coiled_coil_id, coiled_coil_extend_id, COILED_COIL_CHAIN1, COILED_COIL_CHAIN2, -1 
+)
 prune_and_combine()
 
 run( session, f"save {SAVE_PATH} models #{COMBINED_ID}" )
@@ -213,3 +230,6 @@ log( f"tangent = ({fmt( tangent )})" )
 log( f"normal  = ({fmt( normal )})" )
 log( f"coiled coil axis direction = ({fmt( coiled_coil_axis )})" )
 log( f"filament distance tubB to tubB = {inter_tub_b_dist}" )
+log( f"free kinesin -> motor copy: {motor_copy_transform}" )
+log( f"free kinesin -> motor extend copy: {motor_extend_transform}" )
+log( f"coiled coil -> coiled coil extend: {coiled_coil_extend_transform}" )
